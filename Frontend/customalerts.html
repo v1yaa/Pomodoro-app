@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Custom Alerts - Pomodoro App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f7cac9;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+    .container {
+      background: #fff;
+      padding: 2rem 2.5rem;
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.16);
+      width: 100%;
+      max-width: 400px;
+    }
+    h1 { color: #3d5a80; text-align: center; }
+    label { display: block; margin-top: 1.2em; color: #264653;}
+    select, input[type=file] {
+      display: block;
+      margin-top: 0.5em;
+      margin-bottom: 1em;
+      padding: 0.5em;
+      width: 100%;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #3d5a80; color: #fff; border: none; border-radius: 8px;
+      padding: 0.7em 1.2em; font-weight: 600; cursor: pointer;
+      width: 100%; margin-top: 1.5em; font-size: 1.1em;
+    }
+    button:hover { background: #293b56;}
+    .preview { margin-top: 0.5em; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Custom Alerts</h1>
+    <form id="alertForm">
+      <label>
+        Pomodoro End Sound:
+        <select id="pomodoroSound">
+          <option value="default">Default Beep</option>
+          <option value="bell">Bell</option>
+          <option value="chime">Chime</option>
+          <option value="custom">Custom...</option>
+        </select>
+        <input type="file" id="pomodoroCustomSound" accept="audio/*" style="display:none;">
+        <audio id="pomodoroSoundPreview" controls style="display:none;" class="preview"></audio>
+      </label>
+      <label>
+        Break End Sound:
+        <select id="breakSound">
+          <option value="default">Default Beep</option>
+          <option value="bell">Bell</option>
+          <option value="chime">Chime</option>
+          <option value="custom">Custom...</option>
+        </select>
+        <input type="file" id="breakCustomSound" accept="audio/*" style="display:none;">
+        <audio id="breakSoundPreview" controls style="display:none;" class="preview"></audio>
+      </label>
+      <button type="submit">Save Settings</button>
+    </form>
+    <div id="msg" style="color:#2a9d8f; margin-top:1em; text-align:center;"></div>
+  </div>
+  <script>
+    // Default sounds
+    const SOUND_DEFAULT = "https://actions.google.com/sounds/v1/alarms/beep_short.ogg";
+    const SOUND_BELL = "https://www.soundjay.com/bell/sounds/small-bell-ring-01.mp3";
+    const SOUND_CHIME = "https://cdn.pixabay.com/audio/sounds/bell-notification-2.ogg";
+
+    let soundSettings = {
+      pomodoro: {type: "default", url: SOUND_DEFAULT },
+      break: {type: "default", url: SOUND_DEFAULT }
+    };
+
+    // Load from localStorage
+    function loadSoundSettings() {
+      const saved = localStorage.getItem("pomodoro-sound-settings");
+      if (saved) {
+        try { soundSettings = JSON.parse(saved); } catch {}
+      }
+    }
+    function saveSoundSettings() {
+      localStorage.setItem("pomodoro-sound-settings", JSON.stringify(soundSettings));
+    }
+
+    // DOM
+    const pomodoroSound = document.getElementById('pomodoroSound');
+    const pomodoroCustomSound = document.getElementById('pomodoroCustomSound');
+    const pomodoroSoundPreview = document.getElementById('pomodoroSoundPreview');
+    const breakSound = document.getElementById('breakSound');
+    const breakCustomSound = document.getElementById('breakCustomSound');
+    const breakSoundPreview = document.getElementById('breakSoundPreview');
+    const msg = document.getElementById('msg');
+
+    // When loading settings, always set preview for custom sounds
+    loadSoundSettings();
+    pomodoroSound.value = soundSettings.pomodoro.type;
+    breakSound.value = soundSettings.break.type;
+    if (soundSettings.pomodoro.type === "custom" && soundSettings.pomodoro.url) {
+      pomodoroSoundPreview.src = soundSettings.pomodoro.url;
+      pomodoroSoundPreview.style.display = "block";
+      pomodoroCustomSound.style.display = "block";
+    }
+    if (soundSettings.break.type === "custom" && soundSettings.break.url) {
+      breakSoundPreview.src = soundSettings.break.url;
+      breakSoundPreview.style.display = "block";
+      breakCustomSound.style.display = "block";
+    }
+
+    // Show/hide file inputs and previews
+    pomodoroSound.onchange = function() {
+      if (pomodoroSound.value === "custom") pomodoroCustomSound.style.display = "block";
+      else {
+        pomodoroCustomSound.style.display = "none";
+        pomodoroSoundPreview.style.display = "none";
+      }
+    };
+    breakSound.onchange = function() {
+      if (breakSound.value === "custom") breakCustomSound.style.display = "block";
+      else {
+        breakCustomSound.style.display = "none";
+        breakSoundPreview.style.display = "none";
+      }
+    };
+
+    // Use FileReader to store custom sounds as base64 data URLs
+    pomodoroCustomSound.onchange = function() {
+      const file = pomodoroCustomSound.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const url = e.target.result;
+          pomodoroSoundPreview.src = url;
+          pomodoroSoundPreview.style.display = "block";
+          soundSettings.pomodoro = { type: "custom", url };
+          saveSoundSettings();
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+    breakCustomSound.onchange = function() {
+      const file = breakCustomSound.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const url = e.target.result;
+          breakSoundPreview.src = url;
+          breakSoundPreview.style.display = "block";
+          soundSettings.break = { type: "custom", url };
+          saveSoundSettings();
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+
+    document.getElementById('alertForm').onsubmit = function(e) {
+      e.preventDefault();
+      // Pomodoro
+      if (pomodoroSound.value === "default") {
+        soundSettings.pomodoro = { type: "default", url: SOUND_DEFAULT };
+      } else if (pomodoroSound.value === "bell") {
+        soundSettings.pomodoro = { type: "bell", url: SOUND_BELL };
+      } else if (pomodoroSound.value === "chime") {
+        soundSettings.pomodoro = { type: "chime", url: SOUND_CHIME };
+      }
+      // If custom, url already set by input
+      // Break
+      if (breakSound.value === "default") {
+        soundSettings.break = { type: "default", url: SOUND_DEFAULT };
+      } else if (breakSound.value === "bell") {
+        soundSettings.break = { type: "bell", url: SOUND_BELL };
+      } else if (breakSound.value === "chime") {
+        soundSettings.break = { type: "chime", url: SOUND_CHIME };
+      }
+      // If custom, url already set by input
+      saveSoundSettings();
+      msg.textContent = "Settings saved!";
+      setTimeout(() => { msg.textContent = ""; }, 2000);
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard - Pomodoro App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #f7cac9 0%, #92a8d1 100%);
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .container {
+      background: #fff;
+      padding: 2rem 2.5rem;
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.16);
+      width: 100%;
+      max-width: 480px;
+      position: relative;
+    }
+    h1 {
+      text-align: center;
+      color: #3d5a80;
+      margin-bottom: 1.2rem;
+    }
+    #timer {
+      font-size: 3.5rem;
+      text-align: center;
+      margin: 1.5rem 0 0.2rem 0;
+      color: #264653;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+    .mode-label {
+      text-align: center;
+      color: #3d5a80;
+      margin-bottom: 0.3rem;
+      font-size: 1.05em;
+    }
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin: 1.2rem 0;
+    }
+    button, .settings-btn, .toggle-graph-btn, .custom-alerts-btn {
+      padding: 0.7rem 1.3rem;
+      border: none;
+      border-radius: 8px;
+      background: #3d5a80;
+      color: #fff;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 1em;
+      transition: background 0.2s;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed;}
+    button:hover, .settings-btn:hover, .toggle-graph-btn:hover, .custom-alerts-btn:hover { background: #293b56;}
+    .settings-btn {
+      background: #f7cac9;
+      color: #3d5a80;
+      position: absolute;
+      right: 1.5rem;
+      top: 1.5rem;
+      border-radius: 50%;
+      width: 2.5rem;
+      height: 2.5rem;
+      font-size: 1.3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #3d5a80;
+      z-index: 2;
+    }
+    .toggle-graph-btn {
+      position: absolute;
+      left: 1.5rem;
+      top: 1.5rem;
+      background: #92a8d1;
+      color: #fff;
+      border: 2px solid #3d5a80;
+      font-size: 1.1rem;
+      padding: 0.5rem 1rem;
+      border-radius: 50px;
+      width: auto;
+      min-width: 2.5rem;
+      height: 2.5rem;
+    }
+    .custom-alerts-btn {
+      position: absolute;
+      right: 4.4rem;
+      top: 1.5rem;
+      background: #f7cac9;
+      color: #3d5a80;
+      border-radius: 50%;
+      width: 2.5rem;
+      height: 2.5rem;
+      font-size: 1.3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #3d5a80;
+      z-index: 2;
+      transition: background 0.2s;
+    }
+    .custom-alerts-btn:hover { background: #e3b4b4;}
+    .logout {
+      text-align: center;
+      margin-top: 2rem;
+    }
+    .logout button {
+      background: #e63946;
+    }
+    .analytics {
+      margin-top: 2.2rem;
+      background: #f9f9f9;
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      color: #2a9d8f;
+      font-size: 1.08em;
+      box-shadow: 0 2px 10px rgba(50,90,130,0.07);
+    }
+    .analytics h2 {
+      color: #3d5a80;
+      font-size: 1.1em;
+      margin: 0 0 0.5em 0;
+      text-align: left;
+    }
+    .analytics-list {
+      list-style: none;
+      padding: 0;
+      margin: 0.5em 0 0 0;
+      font-size: 0.99em;
+    }
+    .analytics-list li {
+      margin-bottom: 0.4em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .history {
+      margin-top: 1em;
+      color: #264653;
+      font-size: 0.98em;
+    }
+    .history ul { padding-left: 1.3em; }
+    .chart-container {
+      display: none;
+      margin-top: 1.5em;
+      background: #f1f8ff;
+      padding: 1em;
+      border-radius: 10px;
+      box-shadow: 0 1px 6px rgba(50,90,130,0.07);
+    }
+    /* Modal styles */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      left: 0; top: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.14);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal {
+      background: #fff;
+      padding: 2rem 2rem 1.5rem 2rem;
+      border-radius: 12px;
+      max-width: 340px;
+      width: 90vw;
+      box-shadow: 0 6px 32px rgba(0,0,0,0.18);
+      position: relative;
+    }
+    .modal h2 { margin-top: 0; color: #3d5a80; }
+    .modal label { display: block; margin-bottom: 0.3em; color: #264653; }
+    .modal input[type=number] { width: 80px; padding: 0.45em; border-radius: 5px; border: 1px solid #b3b3b3;}
+    .modal input[type=checkbox] { margin-right: 0.5em; }
+    .modal .modal-actions { margin-top: 1.2em; text-align: right;}
+    .modal-close {
+      position: absolute; right: 1.1em; top: 1.1em;
+      font-size: 1.3em; color: #888; background: none; border: none; cursor: pointer;
+    }
+    /* Custom Alerts Modal */
+    .custom-alerts-modal label {
+      margin-top: 1.2em;
+    }
+    .custom-alerts-modal select, .custom-alerts-modal input[type=file] {
+      display: block;
+      margin-top: 0.5em;
+      margin-bottom: 1em;
+      padding: 0.5em;
+      width: 100%;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-family: inherit;
+      font-size: 1em;
+    }
+    .custom-alerts-modal audio.preview { margin-top: 0.5em; display: block; }
+    .custom-alerts-modal .modal-actions { margin-top: 1.2em; text-align: right;}
+    .custom-alerts-modal .modal-close {
+      position: absolute; right: 1.1em; top: 1.1em;
+      font-size: 1.3em; color: #888; background: none; border: none; cursor: pointer;
+    }
+    .custom-alerts-modal .modal-msg { color: #2a9d8f; margin-top:0.8em; text-align:center;}
+    @media (max-width: 520px) {
+      .container { padding: 1.1rem 0.3rem; max-width: 99vw;}
+      .modal { padding: 1.3rem 0.7rem 1rem 0.7rem;}
+      .settings-btn { right: 0.6rem; top: 0.6rem;}
+      .toggle-graph-btn { left: 0.6rem; top: 0.6rem;}
+      .custom-alerts-btn { right: 2.8rem; top: 0.6rem;}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <button class="toggle-graph-btn" id="toggleGraph" title="Toggle Analytics Graph">&#128202;</button>
+    <button class="settings-btn" id="openSettings" title="Settings">&#9881;</button>
+    <button class="custom-alerts-btn" id="openCustomAlerts" title="Custom Alerts">&#128266;</button>
+    <h1>Pomodoro Dashboard</h1>
+    <div class="mode-label" id="modeLabel">Pomodoro</div>
+    <div id="timer">25:00</div>
+    <div class="controls">
+      <button id="startBtn">Start</button>
+      <button id="pauseBtn" disabled>Pause</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+    <div class="analytics" id="analyticsPanel">
+      <h2>Analytics</h2>
+      <ul class="analytics-list">
+        <li><span>Pomodoros Completed:</span> <span id="completed">0</span></li>
+        <li><span>Total Focus Time:</span> <span id="focusTime">0</span> min</li>
+        <li><span>Breaks Taken:</span> <span id="breaksTaken">0</span></li>
+      </ul>
+      <div class="history">
+        <strong>Session History:</strong>
+        <ul id="historyList"></ul>
+      </div>
+    </div>
+    <div class="chart-container" id="chartContainer">
+      <canvas id="statsChart" width="350" height="200"></canvas>
+    </div>
+    <div class="logout">
+      <button onclick="window.location.href='login.html'">Logout</button>
+    </div>
+  </div>
+  <!-- Settings Modal -->
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal">
+      <button class="modal-close" id="closeSettings" title="Close">&times;</button>
+      <h2>Timer Settings</h2>
+      <form id="settingsForm">
+        <label>Pomodoro Length (min): <input type="number" id="pomodoroLength" min="1" max="120" required></label>
+        <label>Short Break (min): <input type="number" id="shortBreakLength" min="1" max="60" required></label>
+        <label>Long Break (min): <input type="number" id="longBreakLength" min="1" max="90" required></label>
+        <label>Sessions before Long Break: <input type="number" id="sessionsBeforeLong" min="1" max="10" required></label>
+        <label><input type="checkbox" id="enableAlert"> Enable Sound Alerts</label>
+        <div class="modal-actions">
+          <button type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <!-- Custom Alerts Modal -->
+  <div class="modal-bg" id="customAlertsModal">
+    <div class="modal custom-alerts-modal">
+      <button class="modal-close" id="closeCustomAlerts" title="Close">&times;</button>
+      <h2>Custom Alerts</h2>
+      <form id="customAlertsForm">
+        <label>
+          Pomodoro End Sound:
+          <select id="pomodoroSound">
+            <option value="default">Default Beep</option>
+            <option value="bell">Bell</option>
+            <option value="chime">Chime</option>
+            <option value="custom">Custom...</option>
+          </select>
+          <input type="file" id="pomodoroCustomSound" accept="audio/*" style="display:none;">
+          <audio id="pomodoroSoundPreview" controls class="preview" style="display:none;"></audio>
+        </label>
+        <label>
+          Break End Sound:
+          <select id="breakSound">
+            <option value="default">Default Beep</option>
+            <option value="bell">Bell</option>
+            <option value="chime">Chime</option>
+            <option value="custom">Custom...</option>
+          </select>
+          <input type="file" id="breakCustomSound" accept="audio/*" style="display:none;">
+          <audio id="breakSoundPreview" controls class="preview" style="display:none;"></audio>
+        </label>
+        <div class="modal-actions">
+          <button type="submit">Save Settings</button>
+        </div>
+      </form>
+      <div class="modal-msg" id="customAlertsMsg"></div>
+    </div>
+  </div>
+  <!-- Simple beep sound (fallback) -->
+  <audio id="beep" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg" preload="auto"></audio>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // === Settings & State ===
+    const defaultSettings = {
+      pomodoroLength: 25,
+      shortBreakLength: 5,
+      longBreakLength: 15,
+      sessionsBeforeLong: 4,
+      enableAlert: true
+    };
+    let settings = {...defaultSettings};
+    let timerType = 'pomodoro'; // 'pomodoro', 'shortbreak', 'longbreak'
+    let timer = settings.pomodoroLength * 60;
+    let timerInterval = null;
+    let isPaused = false;
+    let completed = 0, focusTime = 0, breaksTaken = 0;
+    let sessionsThisCycle = 0;
+    let sessionHistory = [];
+    let chart = null;
+    let showGraph = false;
+
+    // === DOM Elements ===
+    const timerEl = document.getElementById('timer');
+    const modeLabel = document.getElementById('modeLabel');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const completedEl = document.getElementById('completed');
+    const focusTimeEl = document.getElementById('focusTime');
+    const breaksTakenEl = document.getElementById('breaksTaken');
+    const historyList = document.getElementById('historyList');
+    const beep = document.getElementById('beep');
+    const analyticsPanel = document.getElementById('analyticsPanel');
+    const chartContainer = document.getElementById('chartContainer');
+    const toggleGraphBtn = document.getElementById('toggleGraph');
+
+    // === LocalStorage Persistence ===
+    function saveStats() {
+      const stats = { completed, focusTime, breaksTaken, sessionHistory };
+      localStorage.setItem('pomodoro-stats', JSON.stringify(stats));
+    }
+    function loadStats() {
+      const stats = JSON.parse(localStorage.getItem('pomodoro-stats'));
+      if (stats) {
+        completed = stats.completed || 0;
+        focusTime = stats.focusTime || 0;
+        breaksTaken = stats.breaksTaken || 0;
+        sessionHistory = stats.sessionHistory || [];
+      }
+    }
+    function saveSettings() {
+      localStorage.setItem('pomodoro-settings', JSON.stringify(settings));
+    }
+    function loadSettings() {
+      const s = JSON.parse(localStorage.getItem('pomodoro-settings'));
+      if (s) Object.assign(settings, s);
+    }
+
+    // === Custom Alerts Integration ===
+    const SOUND_DEFAULT = "https://actions.google.com/sounds/v1/alarms/beep_short.ogg";
+    const SOUND_BELL = "https://cdn.pixabay.com/audio/2022/07/26/audio_124bfa9c7e.mp3";
+    const SOUND_CHIME = "https://cdn.pixabay.com/audio/2022/03/15/audio_115b8e1b4b.mp3";
+
+    let soundSettings = {
+      pomodoro: {type: "default", url: SOUND_DEFAULT},
+      break: {type: "default", url: SOUND_DEFAULT}
+    };
+
+    function loadSoundSettings() {
+      const saved = localStorage.getItem("pomodoro-sound-settings");
+      if (saved) {
+        try { soundSettings = JSON.parse(saved); } catch {}
+      }
+    }
+    function saveSoundSettings() {
+      localStorage.setItem("pomodoro-sound-settings", JSON.stringify(soundSettings));
+    }
+
+    // --- SOUND PREVIEW ---
+    function playSoundPreview(url) {
+      if (window._previewAudio) {
+        window._previewAudio.pause();
+        window._previewAudio.currentTime = 0;
+        window._previewAudio.src = "";
+      }
+      const a = new Audio(url);
+      window._previewAudio = a;
+      a.volume = 1.0;
+      const tryPlay = () => {
+        a.play().catch(() => {
+          a.addEventListener('canplaythrough', function handler() {
+            a.removeEventListener('canplaythrough', handler);
+            a.play();
+          });
+        });
+      };
+      tryPlay();
+    }
+
+    // === Timer Functions ===
+    function updateTimerDisplay() {
+      const m = String(Math.floor(timer / 60)).padStart(2, '0');
+      const s = String(timer % 60).padStart(2, '0');
+      timerEl.textContent = `${m}:${s}`;
+    }
+    function updateAnalytics() {
+      completedEl.textContent = completed;
+      focusTimeEl.textContent = Math.round(focusTime / 60);
+      breaksTakenEl.textContent = breaksTaken;
+      historyList.innerHTML = sessionHistory.slice(-10).map(item =>
+        `<li>${item.type} – ${item.time}</li>`
+      ).join('');
+      if (showGraph) updateChart();
+    }
+
+    // --- FIXED: Play alert for the session that just ended ---
+    function playAlert(typeJustFinished) {
+      let snd;
+      if (typeJustFinished === 'pomodoro') {
+        snd = new Audio(soundSettings.pomodoro && soundSettings.pomodoro.url ? soundSettings.pomodoro.url : SOUND_DEFAULT);
+        if (settings.enableAlert) {
+          snd.volume = 1.0;
+          snd.play().catch(() => {});
+        }
+        alert('Pomodoro complete! Time for a break.');
+      } else {
+        snd = new Audio(soundSettings.break && soundSettings.break.url ? soundSettings.break.url : SOUND_DEFAULT);
+        if (settings.enableAlert) {
+          snd.volume = 1.0;
+          snd.play().catch(() => {});
+        }
+        alert('Break complete! Time to focus!');
+      }
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      isPaused = false;
+      startBtn.disabled = true;
+      pauseBtn.disabled = false;
+      timerInterval = setInterval(() => {
+        if (timer > 0) {
+          timer--;
+          updateTimerDisplay();
+          if (timerType === 'pomodoro') focusTime++;
+        } else {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          handleTimerEnd();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      if (!timerInterval) return;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      isPaused = true;
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      isPaused = false;
+      setTimerForType(timerType);
+      updateTimerDisplay();
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+    }
+
+    function setTimerForType(type) {
+      if (type === 'pomodoro')      timer = settings.pomodoroLength * 60;
+      else if (type === 'shortbreak') timer = settings.shortBreakLength * 60;
+      else if (type === 'longbreak')  timer = settings.longBreakLength * 60;
+      updateTimerDisplay();
+      modeLabel.textContent = (type === 'pomodoro')
+        ? 'Pomodoro'
+        : (type === 'shortbreak' ? 'Short Break' : 'Long Break');
+    }
+
+    // --- FIXED: Alert uses the session that just ended ---
+    function handleTimerEnd() {
+      const endedType = timerType; // Save before changing!
+      if (timerType === 'pomodoro') {
+        completed++;
+        sessionsThisCycle++;
+        sessionHistory.push({ type: 'Pomodoro', time: new Date().toLocaleTimeString(), date: getDateString() });
+        if (sessionsThisCycle >= settings.sessionsBeforeLong) {
+          timerType = 'longbreak';
+          sessionsThisCycle = 0;
+        } else {
+          timerType = 'shortbreak';
+        }
+      } else {
+        breaksTaken++;
+        sessionHistory.push({ type: timerType === 'shortbreak' ? 'Short Break' : 'Long Break', time: new Date().toLocaleTimeString(), date: getDateString() });
+        timerType = 'pomodoro';
+      }
+      saveStats();
+      updateAnalytics();
+      playAlert(endedType); // Show correct notification
+      setTimerForType(timerType);
+      resetTimer();
+    }
+
+    // === Chart Functions ===
+    function getDateString(date = new Date()) {
+      return date.toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'});
+    }
+    function getStatsByDate() {
+      let stats = {};
+      sessionHistory.forEach(item => {
+        if (!stats[item.date]) stats[item.date] = {pomodoro: 0, break: 0};
+        if (item.type === 'Pomodoro') stats[item.date].pomodoro++;
+        else stats[item.date].break++;
+      });
+      return stats;
+    }
+    function updateChart() {
+      const stats = getStatsByDate();
+      const labels = Object.keys(stats).slice(-7); // last 7 days
+      const pomos = labels.map(l => stats[l].pomodoro);
+      const breaks = labels.map(l => stats[l].break);
+      if (!chart) {
+        const ctx = document.getElementById('statsChart').getContext('2d');
+        chart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Pomodoros',
+                data: pomos,
+                backgroundColor: '#3d5a80'
+              },
+              {
+                label: 'Breaks',
+                data: breaks,
+                backgroundColor: '#f7cac9'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: { display: true, position: 'top' },
+              title: { display: true, text: 'Sessions (last 7 days)' }
+            },
+            scales: {
+              y: { beginAtZero: true, precision: 0 }
+            }
+          }
+        });
+      } else {
+        chart.data.labels = labels;
+        chart.data.datasets[0].data = pomos;
+        chart.data.datasets[1].data = breaks;
+        chart.update();
+      }
+    }
+
+    toggleGraphBtn.onclick = function() {
+      showGraph = !showGraph;
+      if (showGraph) {
+        analyticsPanel.style.display = "none";
+        chartContainer.style.display = "block";
+        updateChart();
+      } else {
+        analyticsPanel.style.display = "block";
+        chartContainer.style.display = "none";
+      }
+    };
+
+    // === Settings Modal ===
+    const settingsModal = document.getElementById('settingsModal');
+    const openSettings = document.getElementById('openSettings');
+    const closeSettings = document.getElementById('closeSettings');
+    const settingsForm = document.getElementById('settingsForm');
+    const pomodoroLength = document.getElementById('pomodoroLength');
+    const shortBreakLength = document.getElementById('shortBreakLength');
+    const longBreakLength = document.getElementById('longBreakLength');
+    const sessionsBeforeLong = document.getElementById('sessionsBeforeLong');
+    const enableAlert = document.getElementById('enableAlert');
+
+    function showSettings() {
+      pomodoroLength.value = settings.pomodoroLength;
+      shortBreakLength.value = settings.shortBreakLength;
+      longBreakLength.value = settings.longBreakLength;
+      sessionsBeforeLong.value = settings.sessionsBeforeLong;
+      enableAlert.checked = settings.enableAlert;
+      settingsModal.style.display = 'flex';
+    }
+    function hideSettings() {
+      settingsModal.style.display = 'none';
+    }
+    openSettings.onclick = showSettings;
+    closeSettings.onclick = hideSettings;
+    settingsModal.onclick = (e) => { if (e.target === settingsModal) hideSettings(); };
+
+    settingsForm.onsubmit = (e) => {
+      e.preventDefault();
+      settings.pomodoroLength = parseInt(pomodoroLength.value);
+      settings.shortBreakLength = parseInt(shortBreakLength.value);
+      settings.longBreakLength = parseInt(longBreakLength.value);
+      settings.sessionsBeforeLong = parseInt(sessionsBeforeLong.value);
+      settings.enableAlert = enableAlert.checked;
+      saveSettings();
+      setTimerForType(timerType = 'pomodoro');
+      resetTimer();
+      hideSettings();
+    };
+
+    // === Custom Alerts Modal Logic (with preview on select) ===
+    const openCustomAlerts = document.getElementById('openCustomAlerts');
+    const customAlertsModal = document.getElementById('customAlertsModal');
+    const closeCustomAlerts = document.getElementById('closeCustomAlerts');
+    const customAlertsForm = document.getElementById('customAlertsForm');
+    const pomodoroSound = document.getElementById('pomodoroSound');
+    const pomodoroCustomSound = document.getElementById('pomodoroCustomSound');
+    const pomodoroSoundPreview = document.getElementById('pomodoroSoundPreview');
+    const breakSound = document.getElementById('breakSound');
+    const breakCustomSound = document.getElementById('breakCustomSound');
+    const breakSoundPreview = document.getElementById('breakSoundPreview');
+    const customAlertsMsg = document.getElementById('customAlertsMsg');
+
+    // --- Show/Hide Custom Alerts Modal ---
+    openCustomAlerts.onclick = function() {
+      // Show the modal
+      customAlertsModal.style.display = 'flex';
+
+      // Re-set the fields and previews to match current settings
+      pomodoroSound.value = soundSettings.pomodoro.type;
+      breakSound.value = soundSettings.break.type;
+
+      if (soundSettings.pomodoro.type === "custom" && soundSettings.pomodoro.url) {
+        pomodoroSoundPreview.src = soundSettings.pomodoro.url;
+        pomodoroSoundPreview.style.display = "block";
+        pomodoroCustomSound.style.display = "block";
+      } else {
+        pomodoroSoundPreview.style.display = "none";
+        pomodoroCustomSound.style.display = "none";
+      }
+
+      if (soundSettings.break.type === "custom" && soundSettings.break.url) {
+        breakSoundPreview.src = soundSettings.break.url;
+        breakSoundPreview.style.display = "block";
+        breakCustomSound.style.display = "block";
+      } else {
+        breakSoundPreview.style.display = "none";
+        breakCustomSound.style.display = "none";
+      }
+    };
+    closeCustomAlerts.onclick = function() {
+      customAlertsModal.style.display = 'none';
+    };
+    customAlertsModal.onclick = function(e) {
+      if (e.target === customAlertsModal) customAlertsModal.style.display = 'none';
+    };
+
+    // --- Use pointerup to allow direct preview on click ---
+    pomodoroSound.addEventListener('pointerup', function() {
+      let url = null;
+      if (pomodoroSound.value === "default") url = SOUND_DEFAULT;
+      else if (pomodoroSound.value === "bell") url = SOUND_BELL;
+      else if (pomodoroSound.value === "chime") url = SOUND_CHIME;
+      if (url) playSoundPreview(url);
+    });
+    breakSound.addEventListener('pointerup', function() {
+      let url = null;
+      if (breakSound.value === "default") url = SOUND_DEFAULT;
+      else if (breakSound.value === "bell") url = SOUND_BELL;
+      else if (breakSound.value === "chime") url = SOUND_CHIME;
+      if (url) playSoundPreview(url);
+    });
+
+    pomodoroSound.onchange = function() {
+      if (pomodoroSound.value === "custom") pomodoroCustomSound.style.display = "block";
+      else {
+        pomodoroCustomSound.style.display = "none";
+        pomodoroSoundPreview.style.display = "none";
+      }
+    };
+    breakSound.onchange = function() {
+      if (breakSound.value === "custom") breakCustomSound.style.display = "block";
+      else {
+        breakCustomSound.style.display = "none";
+        breakSoundPreview.style.display = "none";
+      }
+    };
+    pomodoroCustomSound.onchange = function() {
+      const file = pomodoroCustomSound.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          pomodoroSoundPreview.src = e.target.result;
+          pomodoroSoundPreview.style.display = "block";
+          soundSettings.pomodoro = {type: "custom", url: e.target.result};
+          saveSoundSettings();
+          playSoundPreview(e.target.result);
+        }
+        reader.readAsDataURL(file);
+      }
+    };
+    breakCustomSound.onchange = function() {
+      const file = breakCustomSound.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          breakSoundPreview.src = e.target.result;
+          breakSoundPreview.style.display = "block";
+          soundSettings.break = {type: "custom", url: e.target.result};
+          saveSoundSettings();
+          playSoundPreview(e.target.result);
+        }
+        reader.readAsDataURL(file);
+      }
+    };
+
+    customAlertsForm.onsubmit = function(e) {
+      e.preventDefault();
+      // Pomodoro
+      if (pomodoroSound.value === "default") {
+        soundSettings.pomodoro = {type: "default", url: SOUND_DEFAULT};
+      } else if (pomodoroSound.value === "bell") {
+        soundSettings.pomodoro = {type: "bell", url: SOUND_BELL};
+      } else if (pomodoroSound.value === "chime") {
+        soundSettings.pomodoro = {type: "chime", url: SOUND_CHIME};
+      }
+      // Break
+      if (breakSound.value === "default") {
+        soundSettings.break = {type: "default", url: SOUND_DEFAULT};
+      } else if (breakSound.value === "bell") {
+        soundSettings.break = {type: "bell", url: SOUND_BELL};
+      } else if (breakSound.value === "chime") {
+        soundSettings.break = {type: "chime", url: SOUND_CHIME};
+      }
+      saveSoundSettings();
+      customAlertsMsg.textContent = "Settings saved!";
+      setTimeout(() => { customAlertsMsg.textContent = ""; }, 2000);
+    };
+
+    // === Init ===
+    loadSettings();
+    loadSoundSettings();
+    setTimerForType(timerType);
+    loadStats();
+    updateAnalytics();
+    updateTimerDisplay();
+    startBtn.onclick = startTimer;
+    pauseBtn.onclick = pauseTimer;
+    resetBtn.onclick = resetTimer;
+    pauseBtn.disabled = true;
+    analyticsPanel.style.display = "block";
+    chartContainer.style.display = "none";
+    window.addEventListener('beforeunload', saveStats);
+  </script>
+</body>
+</html>

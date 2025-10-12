@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Task Manager</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="header-row">
+      <h1>Task Manager</h1>
+      <button id="theme-toggle" aria-label="Toggle theme">🌙</button>
+    </div>
+    <!-- Pomodoro Timer -->
+    <div class="pomodoro">
+      <h2>Pomodoro Timer</h2>
+      <div id="timer-display">25:00</div>
+      <button id="start-timer">Start</button>
+      <button id="stop-timer">Stop</button>
+      <button id="reset-timer">Reset</button>
+      <div id="timer-status"></div>
+    </div>
+    <!-- File Storage -->
+    <div class="storage">
+      <h2>My Files</h2>
+      <form id="upload-form">
+        <input type="file" id="file-input" required />
+        <button type="submit">Upload</button>
+      </form>
+      <ul id="file-list"></ul>
+    </div>
+    <!-- Tasks -->
+    <form id="task-form">
+      <input id="task-input" type="text" placeholder="Enter new task..." required />
+      <button type="submit">Add Task</button>
+    </form>
+    <ul id="tasks-list"></ul>
+  </div>
+  <script src="app.js"></script>
+  <script src="storage.js"></script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pomodoro App - Login & Register</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; background: #fffcf2; margin: 0; display: flex; align-items: center; justify-content: center; height: 100vh;}
+    .container { background: #fff; padding: 2rem 2.5rem; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.15); width: 350px;}
+    h1 { text-align: center; color: #3d5a80; }
+    form { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.5rem;}
+    input[type="email"], input[type="password"] { padding: 0.8rem; border: 1px solid #ccc; border-radius: 6px;}
+    button { padding: 0.8rem; border: none; border-radius: 6px; background-color: #3d5a80; color: #fff; cursor: pointer; font-weight: bold;}
+    button:hover { background-color: #293b56;}
+    .msg { min-height: 1.5em; margin-bottom: 1rem; color: #e63946; text-align: center;}
+    .success { color: #2a9d8f; }
+    .link-btn { background: none; border: none; color: #3d5a80; text-decoration: underline; cursor: pointer; font-size: 1em; padding: 0;}
+    .extra-links { text-align: center; margin-top: 1rem;}
+  </style>
+</head>
+<body>
+  <div class="container" id="main-container">
+    <h1>Pomodoro App</h1>
+    <form id="loginForm">
+      <input type="email" id="loginEmail" placeholder="Email" required>
+      <input type="password" id="loginPassword" placeholder="Password" required>
+      <button type="submit">Login</button>
+    </form>
+    <div class="msg" id="loginMsg"></div>
+    <div class="extra-links">
+      <button class="link-btn" onclick="showSection('register')">Register</button> |
+      <button class="link-btn" onclick="showSection('forgot')">Forgot Password?</button>
+    </div>
+    <!-- Hidden sections -->
+    <div id="registerSection" style="display:none;">
+      <form id="registerForm">
+        <input type="email" id="regEmail" placeholder="Email" required>
+        <input type="password" id="regPassword" placeholder="Password" required>
+        <button type="submit">Register</button>
+      </form>
+      <div class="msg" id="registerMsg"></div>
+      <div class="extra-links">
+        <button class="link-btn" onclick="showSection('login')">Back to Login</button>
+      </div>
+    </div>
+    <div id="forgotSection" style="display:none;">
+      <form id="forgotForm">
+        <input type="email" id="forgotEmail" placeholder="Enter your email" required>
+        <button type="submit">Send Reset Link</button>
+      </form>
+      <div class="msg" id="forgotMsg"></div>
+      <div class="extra-links">
+        <button class="link-btn" onclick="showSection('login')">Back to Login</button>
+      </div>
+    </div>
+    <div id="resendSection" style="display:none;">
+      <form id="resendForm">
+        <input type="email" id="resendEmail" placeholder="Enter your email" required>
+        <button type="submit">Resend Verification</button>
+      </form>
+      <div class="msg" id="resendMsg"></div>
+      <div class="extra-links">
+        <button class="link-btn" onclick="showSection('login')">Back to Login</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    function showSection(section) {
+      document.getElementById('registerSection').style.display = 'none';
+      document.getElementById('forgotSection').style.display = 'none';
+      document.getElementById('resendSection').style.display = 'none';
+      document.getElementById('loginForm').style.display = (section === 'login') ? 'flex' : 'none';
+      document.querySelector('.extra-links').style.display = (section === 'login') ? 'block' : 'none';
+      if (section === 'register') document.getElementById('registerSection').style.display = 'block';
+      if (section === 'forgot') document.getElementById('forgotSection').style.display = 'block';
+      if (section === 'resend') document.getElementById('resendSection').style.display = 'block';
+      // Clear messages
+      document.querySelectorAll('.msg').forEach(el => el.textContent = '');
+    }
+
+    // LOGIN
+    document.getElementById('loginForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+      const res = await fetch('http://localhost:4000/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (data.error === 'Email not verified.') {
+        document.getElementById('loginMsg').innerHTML =
+          'Email not verified. <button class="link-btn" onclick="showSection(\'resend\')">Resend Verification?</button>';
+      } else if (data.message) {
+        document.getElementById('loginMsg').innerHTML = `<span class="success">${data.message}</span>`;
+        setTimeout(() => window.location.href = 'dashboard.html', 1000); // Simulate redirect after login
+      } else {
+        document.getElementById('loginMsg').textContent = data.error || 'Login failed.';
+      }
+    };
+
+    // REGISTER
+    document.getElementById('registerForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('regEmail').value;
+      const password = document.getElementById('regPassword').value;
+      const res = await fetch('http://localhost:4000/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      document.getElementById('registerMsg').innerHTML =
+        data.message ? `<span class="success">${data.message}</span>` : (data.error || 'Registration failed.');
+    };
+
+    // FORGOT PASSWORD
+    document.getElementById('forgotForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('forgotEmail').value;
+      const res = await fetch('http://localhost:4000/api/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json();
+      document.getElementById('forgotMsg').innerHTML =
+        data.message ? `<span class="success">${data.message}</span>` : (data.error || 'Error.');
+    };
+
+    // RESEND VERIFICATION
+    document.getElementById('resendForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('resendEmail').value;
+      const res = await fetch('http://localhost:4000/api/resend-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json();
+      document.getElementById('resendMsg').innerHTML =
+        data.message ? `<span class="success">${data.message}</span>` : (data.error || 'Error.');
+    };
+  </script>
+</body>
+</html>
